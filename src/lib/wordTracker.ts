@@ -49,7 +49,7 @@ interface TrackerState {
   /** Set to true by editor-paste; consumed by next editor-change flush */
   pendingPaste: boolean;
   /** Debounce timer handle */
-  debounceTimer: ReturnType<typeof setTimeout> | null;
+  debounceTimer: number | null;
 }
 
 export interface WordTracker {
@@ -106,6 +106,10 @@ export function startWordTracking(
   }
 
   // ── editor-paste: capture clipboard words before paste is applied ─────────
+  // This only observes the paste so the words that follow count as pasted,
+  // not typed. It never calls preventDefault (that would stop the paste), and
+  // it still records a paste another plugin handled, since that plugin's
+  // insert reaches the editor as a paste all the same.
   const pasteRef = workspace.on(
     "editor-paste",
     (evt: ClipboardEvent, editor: Editor, info: MarkdownView | MarkdownFileInfo) => {
@@ -158,9 +162,9 @@ export function startWordTracking(
 
       // Debounce: reset timer on each change
       if (state.debounceTimer !== null) {
-        clearTimeout(state.debounceTimer);
+        window.clearTimeout(state.debounceTimer);
       }
-      state.debounceTimer = setTimeout(() => {
+      state.debounceTimer = window.setTimeout(() => {
         state.debounceTimer = null;
         flushState(file, state, newContent, newWordCount);
       }, debounceMs);
@@ -181,7 +185,7 @@ export function startWordTracking(
         const state = fileStates.get(prevFile.path);
         if (state) {
           if (state.debounceTimer !== null) {
-            clearTimeout(state.debounceTimer);
+            window.clearTimeout(state.debounceTimer);
             state.debounceTimer = null;
           }
           if (state.pendingAdd || state.pendingInsert || state.pendingCut) {
@@ -252,7 +256,7 @@ export function startWordTracking(
     const state = fileStates.get(activeFile.path);
     if (!state) return;
     if (state.debounceTimer !== null) {
-      clearTimeout(state.debounceTimer);
+      window.clearTimeout(state.debounceTimer);
       state.debounceTimer = null;
     }
     if (state.pendingAdd || state.pendingInsert || state.pendingCut) {
@@ -272,7 +276,7 @@ export function startWordTracking(
       // Cancel all pending timers
       for (const state of fileStates.values()) {
         if (state.debounceTimer !== null) {
-          clearTimeout(state.debounceTimer);
+          window.clearTimeout(state.debounceTimer);
         }
       }
       fileStates.clear();

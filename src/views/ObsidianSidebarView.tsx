@@ -5,18 +5,6 @@ import { App as WHApp } from "../App";
 
 export const VIEW_TYPE = "writing-habit-sidebar";
 
-const FIGTREE_HREF =
-  "https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap";
-
-function ensureFigtreeLoaded() {
-  if (!document.querySelector(`link[href="${FIGTREE_HREF}"]`)) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = FIGTREE_HREF;
-    document.head.appendChild(link);
-  }
-}
-
 export class ObsidianSidebarView extends ItemView {
   private root: Root | null = null;
   private shadowHost: HTMLDivElement | null = null;
@@ -38,16 +26,13 @@ export class ObsidianSidebarView extends ItemView {
   }
 
   async onOpen(): Promise<void> {
-    ensureFigtreeLoaded();
-
     const container = this.containerEl.children[1] as HTMLElement;
     container.empty();
     container.addClass("writing-habit-sidebar");
 
     // Render inside a Shadow DOM so Obsidian's global CSS cannot leak in.
-    this.shadowHost = document.createElement("div");
-    this.shadowHost.style.cssText = "display:block;height:100%;";
-    container.appendChild(this.shadowHost);
+    // The Figtree font comes from styles.css, which Obsidian loads.
+    this.shadowHost = container.createDiv({ cls: "writing-habit-shadow-host" });
 
     const shadow = this.shadowHost.attachShadow({ mode: "open" });
 
@@ -56,8 +41,12 @@ export class ObsidianSidebarView extends ItemView {
     // viewport, escaping the sidebar and blocking Obsidian's UI. With it, all
     // MUI dialogs/menus/popovers (disablePortal:true in theme) are contained
     // within the sidebar panel.
-    const mountPoint = document.createElement("div");
-    mountPoint.style.cssText = "height:100%; transform:translateZ(0); overflow:hidden;";
+    // styles.css does not reach inside the shadow root, so the mount point's
+    // class is defined in a stylesheet adopted by the shadow root itself.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(".writing-habit-mount { height: 100%; transform: translateZ(0); overflow: hidden; }");
+    shadow.adoptedStyleSheets = [...shadow.adoptedStyleSheets, sheet];
+    const mountPoint = createDiv({ cls: "writing-habit-mount" });
     shadow.appendChild(mountPoint);
 
     this.root = createRoot(mountPoint);

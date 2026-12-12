@@ -1,11 +1,20 @@
+@import url("https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap");
+
 /* Writing Habit Obsidian Plugin — base styles
  *
  * MUI/Emotion styles are injected inside the Shadow DOM, so Obsidian's global
  * CSS cannot interfere with the plugin UI. Only the outer container sizing
- * needs to be set here.
+ * needs to be set here. The Figtree font is loaded here so it reaches the
+ * shadow root (font faces are document-wide).
  */
 
 .writing-habit-sidebar {
   height: 100%;
   overflow: hidden;
+}
+
+/* The element the plugin's Shadow DOM is attached to. */
+.writing-habit-shadow-host {
+  display: block;
+  height: 100%;
 }

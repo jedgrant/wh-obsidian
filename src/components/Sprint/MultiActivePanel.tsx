@@ -10,11 +10,9 @@ import {
   Box,
   Stack,
   Button,
-  Theme,
   Typography,
   Paper,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { Delete } from "@mui/icons-material";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
@@ -28,12 +26,10 @@ import {
   isGroupMonsterSprint,
   isSprintGoalReached,
 } from "@writinghabit/models";
-import MultiVictory from "./MultiVictory";
 
 export default function MultiActivePanel() {
   const { user } = useGlobalData();
   const { sprint, setSprintComplete } = useSprint();
-  const theme = useTheme() as Theme;
 
   // Final counts, then a single claim for the whole room — this client no
   // longer writes `complete` itself. See finishSprint in lib/sprintManager.
@@ -73,9 +69,6 @@ export default function MultiActivePanel() {
 
   if (!user || !sprint) return null;
   const groupMonster = isGroupMonsterSprint(sprint);
-
-  const color =
-    totalSeconds < 60 ? "error" : totalSeconds < 120 ? "warning" : "primary";
 
   const handleDelete = () => {
     if (sprint.id && user.id === sprint.owner) {

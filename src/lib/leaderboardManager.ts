@@ -23,7 +23,6 @@ import type {
 } from "@writinghabit/models";
 import {
   shouldUpdateLeaderboard,
-  buildProjectUpdateData,
   buildDailyLeaderboardData,
   buildCombinedLeaderboardData,
   getAllCounts,

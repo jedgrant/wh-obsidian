@@ -45,7 +45,6 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
   });
 
   const {
-    swingTimerSeconds,
     mobHealth,
     playerHealth,
     goalProgress,
@@ -53,15 +52,16 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
     swingProgress,
   } = uiData;
 
-  const participant = sprint
-    ? sprint[user?.id!]
-    : sprintComplete
-      ? sprintComplete[user?.id!]
-      : null;
+  const participant = !user?.id
+    ? null
+    : sprint
+      ? sprint[user.id]
+      : sprintComplete
+        ? sprintComplete[user.id]
+        : null;
 
   const totalHealth = 100;
   const hitDamage = 5;
-  const size = 54;
 
   // Swing progress bar opacity settings
   const SWING_MAX_OPACITY = 0.15;
@@ -86,7 +86,7 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
   }, [sprint, participant, sprintComplete]);
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
+    let intervalId: number | undefined;
 
     const updateSprintData = () => {
       const currentSprint = sprintRef.current;
@@ -142,7 +142,7 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
         });
 
         if ((minutes <= 0 && seconds <= 0) || mobHealth <= 0) {
-          if (intervalId) clearInterval(intervalId);
+          if (intervalId) window.clearInterval(intervalId);
           setSprintComplete({
             ...currentSprint,
             complete: true,
@@ -177,7 +177,7 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
           mobHealthPercentage: 100,
         });
       } else {
-        if (intervalId) clearInterval(intervalId);
+        if (intervalId) window.clearInterval(intervalId);
         setUIData({
           swingTimerSeconds: 0,
           swingProgress: 0,
@@ -189,17 +189,16 @@ export default function SoloMonster({ handleQuit, monster }: Props) {
       }
     };
 
-    intervalId = setInterval(() => {
+    intervalId = window.setInterval(() => {
       updateSprintData();
     }, 100);
     updateSprintData();
 
     return () => {
-      if (intervalId) clearInterval(intervalId);
+      if (intervalId) window.clearInterval(intervalId);
     };
   }, []); // Empty dependency - only run once on mount
 
-  const background = theme.palette.background.paper;
   const text = theme.palette.text;
 
   return (

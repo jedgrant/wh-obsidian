@@ -68,8 +68,8 @@ export default class WritingHabitPlugin extends Plugin {
       console.error("[WritingHabit] Error flushing on unload:", err);
     }
 
-    // Detach all open instances of our view
-    this.app.workspace.detachLeavesOfType(VIEW_TYPE);
+    // The sidebar's leaves are left where the writer put them: Obsidian
+    // restores them there on the next load (detaching would reset them).
   }
 
   async activateSidebar(): Promise<void> {

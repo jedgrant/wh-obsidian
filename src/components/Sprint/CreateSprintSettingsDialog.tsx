@@ -32,7 +32,6 @@ import { createSprint } from "../../lib/sprintManager";
 import {
   getSprintSettings,
   saveSprintSettings,
-  SprintSettings,
 } from "../../lib/sprintSettings";
 import monsters from "../../static-data/monsters";
 
@@ -46,16 +45,12 @@ export default function CreateSprintSettingsDialog({ open, onClose }: Props) {
   // Re-read navigator.onLine every render so the dialog reflects true current state
   // even if the context event listener missed an offline/online transition.
   const isOnline = contextOnline && navigator.onLine;
-  const [sprintSettings, setSprintSettings] = useState<SprintSettings | null>(
-    null,
-  );
   const [sprint, setSprint] = useState<SprintModel | null>(null);
 
   useEffect(() => {
     async function loadSettings() {
       if (!user) return;
       const settings = await getSprintSettings();
-      setSprintSettings(settings);
       const sprintData = { ...initializeSprint(user), ...settings };
       setSprint(sprintData);
     }

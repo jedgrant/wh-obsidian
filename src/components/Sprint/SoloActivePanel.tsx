@@ -6,8 +6,6 @@
  */
 
 import React, { useState } from "react";
-import { Theme } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
 import { deleteSprint } from "../../lib/sprintManager";
@@ -27,8 +25,7 @@ const getMonsterById = (monsterId?: string): Monster => {
 
 export default function SoloActivePanel() {
   const { user } = useGlobalData();
-  const { sprint, sprintComplete, setSprintComplete } = useSprint();
-  const theme = useTheme() as Theme;
+  const { sprint, sprintComplete } = useSprint();
 
   const [monster] = useState(() => getMonsterById(sprint?.monsterId));
   const [minimized, setMinimized] = useState(false);
@@ -41,10 +38,6 @@ export default function SoloActivePanel() {
       deleteSprint(sprint.id);
     }
     setMinimized(false);
-  };
-
-  const handleClearSprint = () => {
-    setSprintComplete(null);
   };
 
   // Get participant data

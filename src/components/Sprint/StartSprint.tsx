@@ -2,7 +2,7 @@
  * Start Sprint Component - Start new sprint or join existing one
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import {
   Alert,
   Box,

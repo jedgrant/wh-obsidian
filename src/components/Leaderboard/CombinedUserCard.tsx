@@ -23,10 +23,8 @@ export default function CombinedUserCard({
 }: Props) {
   const { user } = useGlobalData();
 
-  // Extension doesn't support profile navigation yet
-  const handleProfileClick = (userName: string, userId: string) => {
-    console.log("Profile click not yet supported in extension:", userName, userId);
-  };
+  // The plugin has no profile pages yet, so a click on a writer does nothing.
+  const handleProfileClick = () => {};
 
   return (
     <SharedCombinedUserCard

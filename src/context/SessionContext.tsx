@@ -212,7 +212,6 @@ export function SessionProvider({
         setProjectState(null);
       })
       .finally(() => setProjectLoading(false));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId, userId, enabled, initialProject]);
 
   // Keep current session in sync when chapterId changes

@@ -7,14 +7,9 @@ import React from "react";
 import {
   Box,
   Button,
-  Snackbar,
-  SnackbarContent,
-  Stack,
   Typography,
-  Theme,
   Paper,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
 import { createSprint } from "../../lib/sprintManager";
@@ -24,17 +19,14 @@ import { Timestamp } from "firebase/firestore";
 import dayjs from "dayjs";
 import monsters from "../../static-data/monsters";
 import SprintResult from "./SprintResult";
-import { Warning, WarningRounded } from "@mui/icons-material";
+import { WarningRounded } from "@mui/icons-material";
 
 export default function SoloDefeat() {
   const { user } = useGlobalData();
   const { sprintComplete, setSprintComplete } = useSprint();
-  const theme = useTheme() as Theme;
 
   if (!sprintComplete || !user) return null;
 
-  const background = theme.palette.background.paper;
-  const text = theme.palette.text;
 
   const getMonster = () => {
     return monsters[Math.floor(Math.random() * monsters.length)];

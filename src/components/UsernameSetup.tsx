@@ -29,11 +29,11 @@ export function UsernameSetup({ user, onComplete }: UsernameSetupProps) {
 
   const userNameRef = useRef<HTMLInputElement>(null);
   const displayNameRef = useRef<HTMLInputElement>(null);
-  const checkTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     return () => {
-      if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
+      if (checkTimeoutRef.current) window.clearTimeout(checkTimeoutRef.current);
     };
   }, []);
 
@@ -43,11 +43,11 @@ export function UsernameSetup({ user, onComplete }: UsernameSetupProps) {
     setUserNameError("");
     setAvailable(false);
 
-    if (checkTimeoutRef.current) clearTimeout(checkTimeoutRef.current);
+    if (checkTimeoutRef.current) window.clearTimeout(checkTimeoutRef.current);
 
     if (cleanName.length >= 3) {
       setChecking(true);
-      checkTimeoutRef.current = setTimeout(async () => {
+      checkTimeoutRef.current = window.setTimeout(async () => {
         const isAvailable = await checkUserNameAvailability(cleanName);
         setAvailable(isAvailable);
         setChecking(false);

@@ -38,7 +38,7 @@ function ProvidedApp({
   obsidianApp: ObsidianApp;
 }) {
   const [projectExists, setProjectExistsOuter] = useState(false);
-  const { projectId, projectTitle, chapterTitle, chapterId, activeFile } = useVaultDetection(obsidianApp);
+  const { projectId, projectTitle, chapterId, activeFile } = useVaultDetection(obsidianApp);
 
   return (
     <NavigationProvider

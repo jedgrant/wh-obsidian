@@ -16,7 +16,7 @@ import { amber, blue, pink, red, teal, yellow } from "@mui/material/colors";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
 import { updateSprint } from "../../lib/sprintManager";
-import { AccessTime, Close, KeyboardArrowDown } from "@mui/icons-material";
+import { AccessTime, Close } from "@mui/icons-material";
 import SoloTimerMinimized from "./SoloTimerMinimized";
 import { SurpassedColoredProgress, tierColor } from "@writinghabit/ui"; 
 import dayjs from "dayjs";
@@ -45,11 +45,13 @@ export default function SoloTimer({
 
   const { goalProgress } = uiData;
 
-  const participant = sprint
-    ? sprint[user?.id!]
-    : sprintComplete
-      ? sprintComplete[user?.id!]
-      : null;
+  const participant = !user?.id
+    ? null
+    : sprint
+      ? sprint[user.id]
+      : sprintComplete
+        ? sprintComplete[user.id]
+        : null;
 
   const size = 52;
 
@@ -66,7 +68,7 @@ export default function SoloTimer({
   }, [sprint, participant, sprintComplete]);
 
   useEffect(() => {
-    let intervalId: NodeJS.Timeout;
+    let intervalId: number | undefined;
 
     const updateSprintData = () => {
       const currentSprint = sprintRef.current;
@@ -109,7 +111,7 @@ export default function SoloTimer({
         }
 
         if (shouldComplete) {
-          if (intervalId) clearInterval(intervalId);
+          if (intervalId) window.clearInterval(intervalId);
           setSprintComplete({
             ...currentSprint,
             complete: true,
@@ -139,20 +141,20 @@ export default function SoloTimer({
           goalProgress: 0,
         });
       } else {
-        if (intervalId) clearInterval(intervalId);
+        if (intervalId) window.clearInterval(intervalId);
         setUIData({
           goalProgress: 0,
         });
       }
     };
 
-    intervalId = setInterval(() => {
+    intervalId = window.setInterval(() => {
       updateSprintData();
     }, 1000);
     updateSprintData();
 
     return () => {
-      if (intervalId) clearInterval(intervalId);
+      if (intervalId) window.clearInterval(intervalId);
     };
   }, []); // Empty dependency - only run once on mount
 

@@ -10,28 +10,27 @@ import { Box, Stack, Divider, Typography, Fade } from "@mui/material";
 import { useGlobalData } from "../context/GlobalDataProvider";
 import DisplaySettings from "../components/Settings/DisplaySettings";
 import LeaderboardSettings from "../components/Settings/LeaderboardSettings";
-import NotificationSettings from "../components/Settings/NotificationSettings";
 import { updateUserProp } from "../lib/users";
 
 function useDebounce<T extends (...args: any[]) => any>(
   callback: T,
   delay: number,
 ): T {
-  const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = React.useRef<number | null>(null);
   const cancelledRef = React.useRef(false);
 
   React.useEffect(() => {
     cancelledRef.current = false;
     return () => {
       cancelledRef.current = true;
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
     };
   }, []);
 
   return React.useCallback(
     ((...args: Parameters<T>) => {
-      if (timeoutRef.current) clearTimeout(timeoutRef.current);
-      timeoutRef.current = setTimeout(() => {
+      if (timeoutRef.current) window.clearTimeout(timeoutRef.current);
+      timeoutRef.current = window.setTimeout(() => {
         if (!cancelledRef.current) callback(...args);
       }, delay);
     }) as T,

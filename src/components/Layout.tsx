@@ -29,7 +29,7 @@ interface LayoutProps {
 }
 
 export function Layout({ children, onNavigate, activeFile, activeFileMode, onActiveFileModeChange, wrongAccount }: LayoutProps) {
-  const { currentView, hasActiveProject, projectTitle } = useNavigation();
+  const { currentView, hasActiveProject } = useNavigation();
   const { isOnline } = useGlobalData();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);

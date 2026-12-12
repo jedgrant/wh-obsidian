@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Link, Typography } from "@mui/material";
+import React from "react";
+import { Typography } from "@mui/material";
 
 interface CompetitorDisplayProps {
   competitor: {

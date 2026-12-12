@@ -6,7 +6,7 @@
  * For local dev, copy apps/web/.env.local here (or symlink it).
  */
 
-import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
+import { initializeApp, getApps } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 import {
   initializeFirestore,
