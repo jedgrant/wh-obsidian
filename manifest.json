@@ -1,8 +1,8 @@
 {
   "id": "writing-habit",
   "name": "Writing Habit",
-  "version": "1.0.8",
-  "minAppVersion": "1.5.0",
+  "version": "1.0.9",
+  "minAppVersion": "1.7.2",
   "description": "Track your typed words, pasted words, sprints, streaks, and leaderboards, synced with your Writing Habit account.",
   "author": "Writing Habit",
   "authorUrl": "https://writinghabit.app",

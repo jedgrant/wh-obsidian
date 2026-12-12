@@ -78,7 +78,7 @@ export default class WritingHabitPlugin extends Plugin {
     // If already open, just reveal it
     const existing = workspace.getLeavesOfType(VIEW_TYPE);
     if (existing.length > 0) {
-      workspace.revealLeaf(existing[0]);
+      await workspace.revealLeaf(existing[0]);
       return;
     }
 
@@ -86,7 +86,7 @@ export default class WritingHabitPlugin extends Plugin {
     const leaf = workspace.getRightLeaf(false);
     if (leaf) {
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
-      workspace.revealLeaf(leaf);
+      await workspace.revealLeaf(leaf);
     }
   }
 }
