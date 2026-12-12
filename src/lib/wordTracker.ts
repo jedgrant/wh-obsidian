@@ -107,12 +107,11 @@ export function startWordTracking(
 
   // ── editor-paste: capture clipboard words before paste is applied ─────────
   // This only observes the paste so the words that follow count as pasted,
-  // not typed. It never calls preventDefault (that would stop the paste), and
-  // it still records a paste another plugin handled, since that plugin's
-  // insert reaches the editor as a paste all the same.
+  // not typed. It never calls preventDefault: that would stop the paste.
   const pasteRef = workspace.on(
     "editor-paste",
     (evt: ClipboardEvent, editor: Editor, info: MarkdownView | MarkdownFileInfo) => {
+      if (evt.defaultPrevented) return;
       const file = getCurrentFile(info);
       if (!file) return;
 
