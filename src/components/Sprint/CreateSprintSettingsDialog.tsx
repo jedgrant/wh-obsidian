@@ -153,7 +153,7 @@ export default function CreateSprintSettingsDialog({ open, onClose }: Props) {
     };
 
     await saveSprintSettings(settings);
-    await createSprint(updated);
+    await createSprint(updated, user);
     onClose();
   };
 

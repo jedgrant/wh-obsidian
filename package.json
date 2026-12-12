@@ -17,6 +17,7 @@
     "@writinghabit/hooks": "*",
     "@writinghabit/models": "*",
     "@writinghabit/static-data": "*",
+    "@writinghabit/store": "*",
     "@writinghabit/ui": "*",
     "@writinghabit/utils": "*",
     "dayjs": "^1.11.13",

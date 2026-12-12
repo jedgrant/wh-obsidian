@@ -6,11 +6,10 @@
 
 import React from "react";
 import { Box, Paper } from "@mui/material";
-import { Timestamp, deleteField } from "firebase/firestore";
-import dayjs from "dayjs";
+import { deleteField } from "firebase/firestore";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
-import { updateSprint, deleteSprint } from "../../lib/sprintManager";
+import { updateSprint, deleteSprint, startSprintNow } from "../../lib/sprintManager";
 import { WaitingRoomContent } from "@writinghabit/ui";
 
 export default function WaitingRoomPanel() {
@@ -20,15 +19,10 @@ export default function WaitingRoomPanel() {
   if (!user || !sprint) return null;
 
   const handleStart = async () => {
+    // A transaction from the server's copy: a group monster is sized for
+    // everyone in the room, including a writer who joined a second ago.
     if (sprint.owner === user.id && sprint.id) {
-      await updateSprint(sprint.id, {
-        started: true,
-        startTime: Timestamp.fromDate(new Date()),
-        endTime: Timestamp.fromDate(
-          dayjs().add(sprint.duration, "minutes").toDate(),
-        ),
-        active: true,
-      });
+      await startSprintNow(sprint.id, user.id);
     }
   };
 

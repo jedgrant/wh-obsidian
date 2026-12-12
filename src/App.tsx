@@ -154,7 +154,8 @@ function MainAppWithBridge({
         };
         try {
           const result = await updateSession(params);
-          if (result.session && result.allSessions) {
+          // An incomplete history is not kept, so the next save loads it again.
+          if (result.session && result.allSessions && result.historyComplete !== false) {
             sessionDataRef.current = result.allSessions;
             const counts = getAllCounts(result.allSessions);
             const todayYMD = dayjs().format("YYYYMMDD");

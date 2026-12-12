@@ -143,12 +143,15 @@ const context = await esbuild.context({
   // Silence Emotion's process.env check
   platform: "browser",
   conditions: ["browser"],
+  // @writinghabit/utils and @writinghabit/static-data are deliberately not
+  // aliased: both are imported by subpath ("@writinghabit/utils/src/helpers"),
+  // and an alias to index.ts turned those into ".../index.ts/src/helpers",
+  // which broke every production build from 2026-08-29. Their package.json
+  // "exports" already resolve "." and "./src/*" through the workspace symlinks.
   alias: {
     "@writinghabit/models": resolve(__dirname, "../../packages/models/index.ts"),
-    "@writinghabit/utils": resolve(__dirname, "../../packages/utils/index.ts"),
     "@writinghabit/ui": resolve(__dirname, "../../packages/ui/index.ts"),
     "@writinghabit/hooks": resolve(__dirname, "../../packages/hooks/src/index.ts"),
-    "@writinghabit/static-data": resolve(__dirname, "../../packages/static-data/index.ts"),
     "@writinghabit/assets": resolve(__dirname, "../../packages/assets/index.ts"),
     // Use the lottie-web light build which omits the After Effects expression
     // evaluator (the full build uses eval() to run expressions). The plugin's

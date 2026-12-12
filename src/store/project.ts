@@ -7,6 +7,7 @@
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { db } from "../config/firebase";
 import type { Project } from "@writinghabit/models";
+import { toUpdateDocArgs, type FieldUpdate } from "@writinghabit/utils";
 
 export async function getProject(projectId: string): Promise<Project | null> {
   try {
@@ -41,5 +42,23 @@ export async function updateProject(
     await updateDoc(ref, { ...data, lastUpdated: serverTimestamp() });
   } catch (err) {
     console.error("[project store] updateProject failed:", err);
+  }
+}
+
+/**
+ * Write individual map entries (`chapterWords`, `chapterData`, ...) without
+ * replacing the maps they belong to — see buildExternalLedgerUpdate.
+ * Never pass a whole map through `updateProject`.
+ */
+export async function updateProjectFields(
+  projectId: string,
+  fields: FieldUpdate[],
+  extra: Record<string, unknown> = {}
+): Promise<void> {
+  try {
+    const ref = doc(db, `projects/${projectId}`);
+    await updateDoc(ref, ...toUpdateDocArgs(fields, { ...extra, lastUpdated: serverTimestamp() }));
+  } catch (err) {
+    console.error("[project store] updateProjectFields failed:", err);
   }
 }

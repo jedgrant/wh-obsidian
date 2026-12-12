@@ -2,7 +2,8 @@
  * CombinedLeaderboard Component
  * 
  * Displays monthly and yearly leaderboards in the chrome extension
- * Uses collectionGroup queries to fetch cross-user leaderboard data
+ * Uses collectionGroup queries to fetch cross-user leaderboard data, in the
+ * writer's scope: a school member's board is their school's (@writinghabit/store).
  */
 
 import React, { useState, useEffect } from 'react';
@@ -11,8 +12,8 @@ import { useGlobalData } from '../../context/GlobalDataProvider';
 import { db } from '../../config/firebase';
 import { getCombinedLeaderboardRank } from '../../lib/leaderboard';
 import { CombinedLeaderboard as CombinedLeaderboardType, LeaderboardPeriod } from '@writinghabit/models';
-import { getCombinedLeaderboardAroundWordCount, loadMoreCombinedLeaderboard } from '@writinghabit/store';
-import { DocumentSnapshot, collectionGroup, query, where, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
+import { getCombinedLeaderboardAroundWordCount, loadMoreCombinedLeaderboard, scopeBoard, scopeRowRef } from '@writinghabit/store';
+import { DocumentSnapshot, query, where, orderBy, limit, getDocs, getDoc } from 'firebase/firestore';
 import CombinedUserCard from './CombinedUserCard';
 import { SkeletonLeaderboardItem, LeaderboardRank } from '@writinghabit/ui';
 
@@ -24,7 +25,12 @@ interface Props {
 }
 
 export default function CombinedLeaderboard({ period, year, month, viewMode }: Props) {
-  const { user } = useGlobalData();
+  const { user, leaderboardScope } = useGlobalData();
+  // For the shared store queries: a school member reads their school's rows.
+  const schoolScope = {
+    walled: leaderboardScope.walled,
+    organizationId: leaderboardScope.organizationId ?? undefined,
+  };
   const [loading, setLoading] = useState(true);
   const [leaderboard, setLeaderboard] = useState<CombinedLeaderboardType[]>([]);
   const [userRank, setUserRank] = useState<number>(0);
@@ -47,7 +53,7 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
 
   useEffect(() => {
     loadLeaderboard();
-  }, [period, year, month, viewMode, user, excludeManualTracking, useNetWords]);
+  }, [period, year, month, viewMode, user, excludeManualTracking, useNetWords, leaderboardScope]);
 
   const handleLoadMore = async () => {
     if (!user || !lastDocCursor || !hasMore) return;
@@ -60,6 +66,7 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
         lastDoc: lastDocCursor,
         pageSize: 10,
         excludeManual: excludeManualTracking,
+        ...schoolScope,
       });
 
       setLeaderboard((prev) => [...prev, ...result.users]);
@@ -93,10 +100,11 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
           month,
           excludeManualTracking,
           useNetWords,
+          scope: leaderboardScope,
         });
 
         // Get user's word count from their document
-        const userDocRef = doc(db, `userLeaderboard/${user.id}/combinedLeaderboard/${year}`);
+        const userDocRef = scopeRowRef(db, leaderboardScope, 'combined', user.id, year);
         const userDocSnap = await getDoc(userDocRef);
         const userData = userDocSnap.exists() ? userDocSnap.data() : null;
         const userWordCount = userData?.[queryProp] || 0;
@@ -113,6 +121,7 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
             beforeCount: 3,
             afterCount: 6,
             excludeManual: excludeManualTracking,
+            ...schoolScope,
           });
 
           setLeaderboard(result.users);
@@ -130,7 +139,7 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
             limit(10),
           ];
 
-          const topQuery = query(collectionGroup(db, 'combinedLeaderboard'), ...constraints);
+          const topQuery = query(scopeBoard(db, leaderboardScope, 'combined'), ...constraints);
           const snapshot = await getDocs(topQuery);
 
           const docList = snapshot.docs.map((doc) => ({
@@ -152,7 +161,7 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
           limit(10),
         ];
 
-        const topQuery = query(collectionGroup(db, 'combinedLeaderboard'), ...constraints);
+        const topQuery = query(scopeBoard(db, leaderboardScope, 'combined'), ...constraints);
         const snapshot = await getDocs(topQuery);
 
         const docList = snapshot.docs.map((doc) => ({
@@ -172,11 +181,12 @@ export default function CombinedLeaderboard({ period, year, month, viewMode }: P
           month,
           excludeManualTracking,
           useNetWords,
+          scope: leaderboardScope,
         });
         setUserRank(rank || 0);
         
         // Get user's leaderboard data
-        const userDocRef = doc(db, `userLeaderboard/${user.id}/combinedLeaderboard/${year}`);
+        const userDocRef = scopeRowRef(db, leaderboardScope, 'combined', user.id, year);
         const userDocSnap = await getDoc(userDocRef);
         if (userDocSnap.exists()) {
           setUserLeaderboardData(userDocSnap.data() as CombinedLeaderboardType);

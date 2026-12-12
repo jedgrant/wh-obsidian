@@ -3,15 +3,13 @@
  */
 
 import React from "react";
-import { Timestamp } from "firebase/firestore";
-import dayjs from "dayjs";
 import { PublicSprints as SharedPublicSprints } from "@writinghabit/ui";
 import { useSprint } from "../../context/SprintContext";
 import { useGlobalData } from "../../context/GlobalDataProvider";
 import {
   leaveSprint,
   deleteSprint,
-  updateSprint,
+  startSprintNow,
 } from "../../lib/sprintManager";
 import { SprintModel } from "@writinghabit/models";
 
@@ -33,15 +31,10 @@ export default function PublicSprints({ onJoin }: Props) {
     deleteSprint(id);
   };
 
+  // A transaction from the server's copy: a group monster is sized for
+  // everyone in the room, including a writer who joined a second ago.
   const handleStart = async (sprint: SprintModel) => {
-    await updateSprint(sprint.id!, {
-      started: true,
-      startTime: Timestamp.fromDate(new Date()),
-      endTime: Timestamp.fromDate(
-        dayjs().add(sprint.duration, "minutes").toDate(),
-      ),
-      active: true,
-    });
+    if (sprint.id && user) await startSprintNow(sprint.id, user.id);
   };
 
   const handleLeave = (sprint: SprintModel) => {

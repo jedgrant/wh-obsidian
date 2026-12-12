@@ -15,7 +15,6 @@ import {
 import { Participant } from "@writinghabit/models";
 import { Close, EmojiEvents } from "@mui/icons-material";
 import { useSprint } from "../../context/SprintContext";
-import { updateSprint } from "../../lib/sprintManager";
 import { amber, grey, orange } from "@mui/material/colors";
 import { generateDarkGradient } from "@writinghabit/utils";
 
@@ -26,10 +25,9 @@ interface Props {
 export default function MultiVictory({ participant }: Props) {
   const { sprintComplete, setSprintComplete } = useSprint();
 
+  // The finish itself is claimed once, at the bell (finishSprint); closing
+  // this screen no longer writes to the sprint.
   const handleClearSprint = () => {
-    if (sprintComplete?.id) {
-      updateSprint(sprintComplete.id, { complete: true, active: false });
-    }
     setSprintComplete(null);
   };
 

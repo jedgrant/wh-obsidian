@@ -18,8 +18,8 @@
       "@writinghabit/utils": ["../../packages/utils/src/index.ts"],
       "@writinghabit/ui": ["../../packages/ui/src/index.ts"],
       "@writinghabit/hooks": ["../../packages/hooks/src/index.ts"],
-      "@writinghabit/static-data": ["../../packages/static-data/src/index.ts"]
+      "@writinghabit/static-data/*": ["../../packages/static-data/*"] 
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx"] 
 }

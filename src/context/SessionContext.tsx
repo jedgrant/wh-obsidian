@@ -13,18 +13,9 @@ import React, {
   useRef,
   type ReactNode,
 } from "react";
-import {
-  onSnapshot,
-  collection,
-  query,
-  doc,
-  getDoc,
-  where,
-  documentId,
-} from "firebase/firestore";
+import { onSnapshot, collection, query, doc, getDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
 import { useGlobalData } from "./GlobalDataProvider";
-import { useSprint } from "./SprintContext";
 import type {
   Session,
   SessionData,
@@ -33,14 +24,14 @@ import type {
   UserSessions,
   Project,
   StretchGoal,
-  Participant,
-  ProjectWords,
 } from "@writinghabit/models";
 import { useStretchGoal } from "@writinghabit/hooks";
-import { updateSprint } from "../lib/sprintManager";
-import { getRecentMonthIds } from "../store/sessions";
 import dayjs from "dayjs";
-import { getMostRecentSession, getSessionsDateRanges } from "@writinghabit/utils";
+import {
+  getMostRecentSession,
+  getSessionsDateRanges,
+  mergeIncomingSession,
+} from "@writinghabit/utils";
 
 interface SessionContextType {
   sessionData: SessionData;
@@ -86,7 +77,6 @@ export function SessionProvider({
   enabled = true,
 }: SessionProviderProps) {
   const { getProject, setProject, combinedLeaderboard } = useGlobalData();
-  const { sprint } = useSprint();
 
   const [sessionData, setSessionData] = useState<SessionData>(defaultSessionData);
   const [project, setProjectState] = useState<Project | null>(initialProject ?? null);
@@ -108,37 +98,8 @@ export function SessionProvider({
   const stretchGoalProps = useStretchGoal(todayWordCount, dailyGoal);
   todayWordCountRef.current = todayWordCount;
 
-  // Sprint word count updates
-  useEffect(() => {
-    if (!sprint || !sprint.started || !sprint.id || !userId || !projectId) return;
-
-    let words = 0;
-    sessionData.today?.forEach((session) => {
-      if (dayjs(session.endingTime).toDate() > sprint.startTime.toDate()) {
-        words += session.typedWords || 0;
-      }
-    });
-
-    const participant: Participant | undefined = (sprint as any)[userId];
-    if (!participant) return;
-
-    const projectWords: ProjectWords = {
-      ...participant.projectWords,
-      [projectId]: words,
-    };
-    const totalWords: number = Object.values(projectWords).reduce(
-      (sum: number, val: any): number =>
-        typeof val === "number" && !isNaN(val) ? sum + val : sum,
-      0
-    );
-
-    const wordsDiff = totalWords - participant.words;
-    if (wordsDiff > 0 || wordsDiff < -3) {
-      updateSprint(sprint.id, {
-        [userId]: { ...participant, projectWords, words: totalWords },
-      }).catch((err) => console.error("[SessionContext] Sprint update error:", err));
-    }
-  }, [sessionData.today, sprint, userId, projectId]);
+  // Sprint words are written by sessionManager.updateSession after each save,
+  // from the sessions tagged with the sprint — as the web editor does.
 
   // Session listener
   useEffect(() => {
@@ -148,11 +109,8 @@ export function SessionProvider({
     }
 
     setSessionLoading(true);
-    const recentMonthIds = getRecentMonthIds(3);
-    const sessionsQuery = query(
-      collection(db, `projects/${projectId}/sessions`),
-      where(documentId(), "in", recentMonthIds)
-    );
+    // Every month, as the web app's useSessionListener reads them.
+    const sessionsQuery = query(collection(db, `projects/${projectId}/sessions`));
 
     const unsubscribe = onSnapshot(
       sessionsQuery,
@@ -175,20 +133,9 @@ export function SessionProvider({
               if (!userData) return;
               const incomingArray: Session[] = Object.values(userData);
               const existingById = new Map(flattened.map((s) => [s.id, s]));
-              const sessionArray = incomingArray.map((incoming) => {
-                const existing = existingById.get(incoming.id);
-                if (!existing) return incoming;
-                return {
-                  ...incoming,
-                  typedWords: Math.max(incoming.typedWords ?? 0, existing.typedWords ?? 0),
-                  insertWords: Math.max(
-                    incoming.insertWords ?? 0,
-                    existing.insertWords ?? 0
-                  ),
-                  cutWords: Math.max(incoming.cutWords ?? 0, existing.cutWords ?? 0),
-                  totalWords: Math.max(incoming.totalWords ?? 0, existing.totalWords ?? 0),
-                };
-              });
+              const sessionArray = incomingArray.map((incoming) =>
+                mergeIncomingSession(incoming, existingById.get(incoming.id))
+              );
               sessionMonths[docSnap.id] = sessionArray;
               const changedIds = new Set(sessionArray.map((s) => s.id));
               flattened = [

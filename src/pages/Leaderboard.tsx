@@ -29,7 +29,6 @@ import dayjs from "dayjs";
 import {
   getDocs,
   query,
-  collectionGroup,
   where,
   orderBy,
   limit,
@@ -39,6 +38,7 @@ import { db } from "../config/firebase";
 import {
   getDailyLeaderboardAroundWordCount,
   loadMoreDailyLeaderboard,
+  scopePeriodBoard,
 } from "@writinghabit/store";
 import { getSubDetails } from "@writinghabit/utils";
 import { LeaderboardFree } from "./LeaderboardFree";
@@ -46,7 +46,7 @@ import { LeaderboardFree } from "./LeaderboardFree";
 type TabValue = "day" | "month" | "year";
 
 export function Leaderboard() {
-  const { user, userLoading } = useGlobalData();
+  const { user, userLoading, leaderboardScope } = useGlobalData();
   const [tab, setTab] = useState<TabValue>("day");
   const [loading, setLoading] = useState(true);
   const [usersLeaderboard, setLeaderboardDocs] = useState<UserLeaderboard[]>(
@@ -80,7 +80,7 @@ export function Leaderboard() {
     if (!user || !lastDocCursor || !hasMore) return;
     try {
       const date = dayjs().format("YYYY-M-D");
-      const result = await loadMoreDailyLeaderboard({
+      const result = await loadMoreDailyLeaderboard({ walled: leaderboardScope.walled, organizationId: leaderboardScope.organizationId ?? undefined,
         db,
         date,
         period,
@@ -111,14 +111,10 @@ export function Leaderboard() {
         const date = dayjs().format("YYYY-M-D");
 
         if (viewMode === "around-me") {
-          const userLeaderboard = await getUserLeaderboard(
-            user.id,
-            period,
-            date,
-          );
+          const userLeaderboard = await getUserLeaderboard(user.id, period, date, leaderboardScope);
           const userWordCount = userLeaderboard?.[wordField] ?? 0;
           if (userLeaderboard && userWordCount > 0) {
-            const rank = await getUserLeaderboardRank({
+            const rank = await getUserLeaderboardRank({ scope: leaderboardScope,
               words: userWordCount,
               field: wordField,
               period,
@@ -126,7 +122,7 @@ export function Leaderboard() {
               excludeManual: excludeManualTracking,
             });
             setUserRank(rank);
-            const result = await getDailyLeaderboardAroundWordCount({
+            const result = await getDailyLeaderboardAroundWordCount({ walled: leaderboardScope.walled, organizationId: leaderboardScope.organizationId ?? undefined,
               db,
               date,
               period,
@@ -160,7 +156,7 @@ export function Leaderboard() {
           orderBy(wordField, "desc"),
           limit(10),
         ];
-        const topQuery = query(collectionGroup(db, period), ...constraints);
+        const topQuery = query(scopePeriodBoard(db, leaderboardScope, period), ...constraints);
         const snapshot = await getDocs(topQuery);
         const docList = snapshot.docs.map((d) => ({
           ...d.data(),
@@ -177,14 +173,10 @@ export function Leaderboard() {
         setEndOfResult(snapshot.docs.length < 10);
 
         if (user && viewMode === "top10") {
-          const userLeaderboard = await getUserLeaderboard(
-            user.id,
-            period,
-            date,
-          );
+          const userLeaderboard = await getUserLeaderboard(user.id, period, date, leaderboardScope);
           const userWordCount = userLeaderboard?.[wordField] ?? 0;
           if (userWordCount > 0) {
-            const rank = await getUserLeaderboardRank({
+            const rank = await getUserLeaderboardRank({ scope: leaderboardScope,
               words: userWordCount,
               field: wordField,
               period,
@@ -205,7 +197,7 @@ export function Leaderboard() {
       }
     }
     loadLeaderboard();
-  }, [tab, user, excludeManualTracking, viewMode, wordField]);
+  }, [tab, user, excludeManualTracking, viewMode, wordField, leaderboardScope]);
 
   if (userLoading) {
     return (

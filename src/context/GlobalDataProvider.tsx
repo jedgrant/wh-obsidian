@@ -18,6 +18,7 @@ import { onSnapshot, doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
 import type { User, CombinedLeaderboard, Project } from "@writinghabit/models";
 import { initializeCombinedLeaderboard } from "@writinghabit/utils";
+import { LeaderboardScope, leaderboardScopeOf, scopeRowRef } from "@writinghabit/store";
 import { useNavigation } from "./NavigationProvider";
 import dayjs from "dayjs";
 
@@ -26,6 +27,11 @@ interface GlobalDataContextType {
   userId: string | null;
   userLoading: boolean;
   combinedLeaderboard: CombinedLeaderboard | null;
+  /**
+   * The signed-in writer's leaderboard scope: a school member's rows and boards
+   * are their school's. Pass it to every leaderboard read (lib/leaderboard.ts).
+   */
+  leaderboardScope: LeaderboardScope;
   allFeatures: any[];
   featuresLoading: boolean;
   isOnline: boolean;
@@ -59,6 +65,12 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
   const { currentView } = useNavigation();
 
   const [user, setUser] = useState<User | null>(null);
+  // Keyed on the two fields that decide it, so effects that depend on the
+  // scope re-run only when it really changes (joining or leaving a school).
+  const leaderboardScope = useMemo(
+    () => leaderboardScopeOf(user),
+    [user?.orgPrivate, user?.organizationId]
+  );
   const [userLoading, setUserLoading] = useState(true);
   const [combinedLeaderboard, setCombinedLeaderboard] =
     useState<CombinedLeaderboard | null>(null);
@@ -86,7 +98,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
     if (!userId || !user || leaderboardInitializedRef.current) return;
     const init = async () => {
       const currentYear = dayjs().format("YYYY");
-      const ref = doc(db, "userLeaderboard", userId, "combinedLeaderboard", currentYear);
+      const ref = scopeRowRef(db, leaderboardScope, "combined", userId, currentYear);
       const snap = await getDoc(ref);
       if (!snap.exists()) {
         await setDoc(ref, initializeCombinedLeaderboard({ user, manuallyTracked: false }));
@@ -96,7 +108,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
     init().catch((err) =>
       console.error("[GlobalDataProvider] Error initializing combinedLeaderboard:", err)
     );
-  }, [userId, user]);
+  }, [userId, user, leaderboardScope]);
 
   useEffect(() => {
     const load = async () => {
@@ -145,6 +157,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
   useEffect(() => {
     if (
       !userId ||
+      !user ||
       (currentView !== "dashboard" &&
         currentView !== "projectDetail" &&
         currentView !== "leaderboard")
@@ -154,7 +167,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
     }
     const currentYear = dayjs().format("YYYY");
     const unsubscribe = onSnapshot(
-      doc(db, "userLeaderboard", userId, "combinedLeaderboard", currentYear),
+      scopeRowRef(db, leaderboardScope, "combined", userId, currentYear),
       (snap) => {
         setCombinedLeaderboard(
           snap.exists() ? (snap.data() as CombinedLeaderboard) : null
@@ -166,7 +179,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
       }
     );
     return unsubscribe;
-  }, [userId, currentView]);
+  }, [userId, currentView, user, leaderboardScope]);
 
   const getProject = useCallback(
     (projectId: string): Project | null => projectsRef.current.get(projectId) ?? null,
@@ -235,6 +248,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
       userId,
       userLoading,
       combinedLeaderboard,
+      leaderboardScope,
       allFeatures,
       featuresLoading,
       isOnline,
@@ -248,6 +262,7 @@ export function GlobalDataProvider({ children, userId }: GlobalDataProviderProps
       userId,
       userLoading,
       combinedLeaderboard,
+      leaderboardScope,
       allFeatures,
       featuresLoading,
       isOnline,

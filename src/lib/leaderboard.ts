@@ -4,8 +4,6 @@
  */
 
 import {
-  collectionGroup,
-  doc,
   onSnapshot,
   query,
   where,
@@ -18,13 +16,25 @@ import {
 import { db } from "../config/firebase";
 import { UserLeaderboard, CombinedLeaderboard } from "@writinghabit/models";
 import dayjs from "dayjs";
+import {
+  LeaderboardScope,
+  scopeBoard,
+  scopePeriodBoard,
+  scopePeriodRowRef,
+  scopeRowRef,
+} from "@writinghabit/store";
+
+// Every function takes the signed-in writer's LeaderboardScope (from
+// useGlobalData): a school member's rows and boards are their school's, and the
+// shared module in @writinghabit/store builds every reference and query.
 
 export const getUserLeaderboard = async (
   userId: string,
   period: string,
-  date: string
+  date: string,
+  scope: LeaderboardScope
 ) => {
-  const docRef = doc(db, `userLeaderboard/${userId}/${period}/${date}`);
+  const docRef = scopePeriodRowRef(db, scope, period, userId, date);
   const snap = await getDoc(docRef);
   return snap.exists() ? (snap.data() as UserLeaderboard) : null;
 };
@@ -35,12 +45,14 @@ export const getUserLeaderboardRank = async ({
   period,
   date,
   excludeManual = false,
+  scope,
 }: {
   words: number;
   field?: string;
   period: string;
   date: string;
   excludeManual?: boolean;
+  scope: LeaderboardScope;
 }) => {
   try {
     const constraints = [
@@ -48,7 +60,7 @@ export const getUserLeaderboardRank = async ({
       where(field, ">=", words),
       ...(excludeManual ? [where("manuallyTracked", "==", false)] : []),
     ];
-    const rankingQuery = query(collectionGroup(db, period), ...constraints);
+    const rankingQuery = query(scopePeriodBoard(db, scope, period), ...constraints);
     const snap = await getCountFromServer(rankingQuery);
     return snap.data().count;
   } catch (e) {
@@ -65,6 +77,7 @@ export const getUserLeaderboardAroundRank = async ({
   beforeCount = 3,
   afterCount = 6,
   excludeManual = false,
+  scope,
 }: {
   userWords: number;
   field: string;
@@ -73,6 +86,7 @@ export const getUserLeaderboardAroundRank = async ({
   beforeCount?: number;
   afterCount?: number;
   excludeManual?: boolean;
+  scope: LeaderboardScope;
 }) => {
   try {
     const constraints = [
@@ -80,7 +94,7 @@ export const getUserLeaderboardAroundRank = async ({
       ...(excludeManual ? [where("manuallyTracked", "==", false)] : []),
     ];
     const aboveQuery = query(
-      collectionGroup(db, period),
+      scopePeriodBoard(db, scope, period),
       ...constraints,
       where(field, ">", userWords),
       orderBy(field, "asc"),
@@ -90,7 +104,7 @@ export const getUserLeaderboardAroundRank = async ({
     const aboveDocs = aboveSnap.docs.reverse();
 
     const belowQuery = query(
-      collectionGroup(db, period),
+      scopePeriodBoard(db, scope, period),
       ...constraints,
       where(field, "<=", userWords),
       orderBy(field, "desc"),
@@ -110,10 +124,11 @@ export const getUserLeaderboardAroundRank = async ({
 
 export const listenToUsersLeaderboard = (
   userId: string,
+  scope: LeaderboardScope,
   callback: (data: UserLeaderboard | null) => void
 ) => {
   const date = dayjs().format("YYYY-M-D");
-  const ref = doc(db, `userLeaderboard/${userId}/dailyLeaderboard/${date}`);
+  const ref = scopeRowRef(db, scope, "daily", userId, date);
   return onSnapshot(ref, (snap) => {
     callback(snap.exists() ? (snap.data() as UserLeaderboard) : null);
   });
@@ -126,6 +141,7 @@ export const getCombinedLeaderboardRank = async ({
   month,
   useNetWords = false,
   excludeManualTracking = false,
+  scope,
 }: {
   userId: string;
   period: string;
@@ -133,9 +149,10 @@ export const getCombinedLeaderboardRank = async ({
   month: string | null;
   useNetWords?: boolean;
   excludeManualTracking?: boolean;
+  scope: LeaderboardScope;
 }) => {
   try {
-    const docRef = doc(db, `userLeaderboard/${userId}/${period}/${year}`);
+    const docRef = scopePeriodRowRef(db, scope, period, userId, year);
     const snap = await getDoc(docRef);
     if (!snap.exists()) return 0;
 
@@ -151,7 +168,7 @@ export const getCombinedLeaderboardRank = async ({
     const words = (data as any)[field] ?? 0;
 
     const rankQuery = query(
-      collectionGroup(db, period),
+      scopePeriodBoard(db, scope, period),
       where("id", "==", year),
       where(field, ">", words),
       ...(excludeManualTracking ? [where("manuallyTracked", "==", false)] : [])
@@ -170,12 +187,14 @@ export const getDailyLeaderboardAroundWordCount = async ({
   pageSize = 10,
   useNetWords = false,
   excludeManual = false,
+  scope,
 }: {
   words: number;
   userId: string;
   pageSize?: number;
   useNetWords?: boolean;
   excludeManual?: boolean;
+  scope: LeaderboardScope;
 }) => {
   const date = dayjs().format("YYYY-M-D");
   const field = useNetWords ? "netWords" : "words";
@@ -185,7 +204,7 @@ export const getDailyLeaderboardAroundWordCount = async ({
       ...(excludeManual ? [where("manuallyTracked", "==", false)] : []),
     ];
     const q = query(
-      collectionGroup(db, "dailyLeaderboard"),
+      scopeBoard(db, scope, "daily"),
       ...constraints,
       where(field, ">=", words),
       orderBy(field, "asc"),

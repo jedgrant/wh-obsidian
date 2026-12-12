@@ -20,18 +20,24 @@ import {
   getDocs,
   orderBy,
   query,
-  collectionGroup,
   limit,
   startAfter,
   where,
 } from "firebase/firestore";
+import { scopeBoard } from "@writinghabit/store";
 import dayjs from "dayjs";
 import { CombinedLeaderboard } from "@writinghabit/models";
 import { db } from "../config/firebase";
 
 export function LeaderboardFree() {
   const { navigate } = useNavigation();
-  const { user } = useGlobalData();
+  const { user, leaderboardScope } = useGlobalData();
+  // A school member's board and rank are their school's.
+  const getScopedUserLeaderboard = useCallback(
+    (userId: string, period: string, date: string) =>
+      getUserLeaderboard(userId, period, date, leaderboardScope),
+    [leaderboardScope]
+  );
   const [lastResult, setLastResult] = useState<any>(null);
   const pageSize = 10;
 
@@ -60,6 +66,7 @@ export function LeaderboardFree() {
           year: params.year,
           month: month || null,
           useNetWords,
+          scope: leaderboardScope,
         });
         return result;
       } catch (error) {
@@ -67,7 +74,7 @@ export function LeaderboardFree() {
         return 0;
       }
     },
-    [user]
+    [user, leaderboardScope]
   );
 
   const getLeaderboardData = useCallback(
@@ -76,7 +83,7 @@ export function LeaderboardFree() {
       const queryProp = `month${month}`;
 
       let q = query(
-        collectionGroup(db, "combinedLeaderboard"),
+        scopeBoard(db, leaderboardScope, "combined"),
         where("id", "==", dayjs().format("YYYY")),
         where(queryProp, ">", 0),
         orderBy(queryProp, "desc"),
@@ -98,7 +105,7 @@ export function LeaderboardFree() {
 
       return { docList, endOfResult };
     },
-    [lastResult]
+    [lastResult, leaderboardScope]
   );
 
   return (
@@ -112,7 +119,7 @@ export function LeaderboardFree() {
           onPricingClick={handlePricing}
           onSubscribeClick={handleSubscribe}
           getCombinedLeaderboardRank={getCombinedLeaderboardRankWrapper}
-          getUserLeaderboard={getUserLeaderboard}
+          getUserLeaderboard={getScopedUserLeaderboard}
           getLeaderboardData={getLeaderboardData}
           MonthLeaderboardLineGraphComponent={MonthLeaderboardLineGraph}
         />

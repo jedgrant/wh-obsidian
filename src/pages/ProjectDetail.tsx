@@ -50,7 +50,7 @@ function ProjectDetailContent({ chapterId }: { chapterId?: string | null }) {
     stretchGoalProps,
     updateProject,
   } = useSession();
-  const { user, combinedLeaderboard } = useGlobalData();
+  const { user, combinedLeaderboard, leaderboardScope } = useGlobalData();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [userLeaderboard, setUserLeaderboard] = useState<UserLeaderboard | null>(null);
 
@@ -65,11 +65,11 @@ function ProjectDetailContent({ chapterId }: { chapterId?: string | null }) {
   // Listen to user's leaderboard data
   useEffect(() => {
     if (!user?.id) return;
-    const unsubscribe = listenToUsersLeaderboard(user.id, (userData) => {
+    const unsubscribe = listenToUsersLeaderboard(user.id, leaderboardScope, (userData) => {
       setUserLeaderboard(userData);
     });
     return () => unsubscribe();
-  }, [user?.id]);
+  }, [user?.id, leaderboardScope]);
 
   const loading = sessionLoading || projectLoading;
 
@@ -140,6 +140,9 @@ function ProjectDetailContent({ chapterId }: { chapterId?: string | null }) {
         {user && (
           <ErrorBoundary type="CompetitorWidget">
             <CompetitorWidget
+              // A school member is ranked against their school only.
+              walled={leaderboardScope.walled}
+              organizationId={leaderboardScope.organizationId ?? undefined}
               userLeaderboard={userLeaderboard}
               db={db}
               userName={user.userName}

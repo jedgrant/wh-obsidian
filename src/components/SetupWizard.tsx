@@ -33,8 +33,8 @@ const WEB_APP_URL =
   process.env.VITE_ENV === "local"
     ? "http://localhost:3000"
     : process.env.VITE_ENV === "staging"
-    ? process.env.VITE_STAGING_URL || "https://writinghabit-staging.web.app"
-    : "https://writinghabit.app";
+    ? process.env.VITE_STAGING_URL || "https://staging-studio.writinghabit.app"
+    : "https://studio.writinghabit.app";
 
 const OBSIDIAN_AUTH_URL = `${WEB_APP_URL}/obsidian-auth`;
 

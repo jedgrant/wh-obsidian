@@ -1,66 +1,41 @@
 /**
  * Session store — Obsidian Plugin
  *
- * Direct mirror of apps/word-addin/src/store/sessions.ts.
  * Reads and writes session documents under `projects/{projectId}/sessions/{monthYear}`.
  */
 
-import { doc, getDoc, updateDoc, setDoc } from "firebase/firestore";
+import { collection, doc, getDocs, updateDoc, setDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
-import type { Session, SessionData } from "@writinghabit/models";
+import type { Session, SessionData, SessionDoc } from "@writinghabit/models";
+import { sessionDataFromMonthDocs } from "@writinghabit/utils";
 import dayjs from "dayjs";
 
 export function generateSessionId(date?: Date): string {
   return dayjs(date).format("MM-YYYY");
 }
 
-export function getRecentMonthIds(count: number): string[] {
-  return Array.from({ length: count }, (_, i) =>
-    dayjs().subtract(i, "month").format("MM-YYYY")
-  );
-}
-
+/**
+ * Every session this writer has on the project, as the web app loads them.
+ *
+ * All months, not the recent ones: each save rewrites the project's yearly
+ * leaderboard totals from whatever is loaded here, so a partial history
+ * writes a partial year. See sessionDataFromMonthDocs.
+ */
 export async function fetchSessionData(
   userId: string,
   projectId: string
-): Promise<SessionData> {
+): Promise<SessionData | null> {
   try {
-    const monthIds = getRecentMonthIds(2);
-    const refs = monthIds.map((m) =>
-      doc(db, `projects/${projectId}/sessions/${m}`)
+    const snapshot = await getDocs(collection(db, `projects/${projectId}/sessions`));
+    return sessionDataFromMonthDocs(
+      snapshot.docs.map((d) => ({ id: d.id, data: d.data() as SessionDoc })),
+      userId
     );
-    const snaps = await Promise.all(refs.map(getDoc));
-
-    const sessions: Session[] = [];
-    snaps.forEach((snap) => {
-      if (snap.exists()) {
-        const data = snap.data();
-        const userSessions = data?.[userId];
-        if (userSessions) {
-          Object.values(userSessions).forEach((s) => {
-            sessions.push(s as Session);
-          });
-        }
-      }
-    });
-
-    const todayKey = dayjs().format("YYYY-MM-DD");
-
-    const all: { [key: string]: Session[] } = {};
-    sessions.forEach((s) => {
-      const key = dayjs(s.sessionDate || s.startingTime).format("MM-YYYY");
-      if (!all[key]) all[key] = [];
-      all[key].push(s);
-    });
-
-    return {
-      today: sessions.filter((s) => s.sessionDate === todayKey),
-      all,
-      flattened: sessions,
-    };
   } catch (err) {
+    // null, not an empty history: counting from nothing writes a yearly total
+    // of today's sessions. See historyComplete in lib/sessionManager.ts.
     console.error("[sessions store] fetchSessionData failed:", err);
-    return { all: {}, flattened: [], today: [] };
+    return null;
   }
 }
 

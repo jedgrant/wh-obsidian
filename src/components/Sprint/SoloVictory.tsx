@@ -56,7 +56,7 @@ export default function SoloVictory() {
         dayjs().add(settings.duration, "minutes").toDate(),
       ),
     };
-    await createSprint(sprintData);
+    await createSprint(sprintData, user);
     setSprintComplete(null);
   };
 

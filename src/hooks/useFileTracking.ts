@@ -2,12 +2,12 @@
  * useFileTracking — Obsidian Plugin
  *
  * Reads tracking mode from project.chapterTracking (Firestore source of truth).
- * Mode changes write directly to Firestore via updateProject.
+ * Mode changes write the one chapterTracking entry to Firestore.
  */
 
 import { useCallback } from "react";
 import type { Project, ChapterTrackingMode } from "@writinghabit/models";
-import { updateProject } from "../store/project";
+import { updateProjectFields } from "../store/project";
 
 export type FileTrackingMode = ChapterTrackingMode;
 
@@ -34,9 +34,10 @@ export function useFileTracking(
       const updatedTracking = { ...(project.chapterTracking ?? {}), [chapterId]: newMode };
       const updatedProject: Project = { ...project, chapterTracking: updatedTracking };
       onProjectUpdate(updatedProject);
-      await updateProject(projectId, { chapterTracking: updatedTracking }).catch((err) =>
-        console.error("[useFileTracking] updateProject failed:", err)
-      );
+      // One entry, not the map: another device may have set a different file's mode.
+      await updateProjectFields(projectId, [
+        { path: ["chapterTracking", chapterId], value: newMode },
+      ]);
     },
     [projectId, chapterId, project, onProjectUpdate]
   );
